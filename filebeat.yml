@@ -1,0 +1,35 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/app/*.log
+    json.keys_under_root: true
+    json.add_error_key: true
+    json.message_key: message
+    fields:
+      service: ${APP_NAME:spring-boot-app}
+      environment: ${ENVIRONMENT:production}
+    fields_under_root: true
+
+# Elastic Cloud configuration
+cloud.id: "${ELASTIC_CLOUD_ID}"
+cloud.auth: "${ELASTIC_USERNAME}:${ELASTIC_PASSWORD}"
+
+# Output configuration
+output.elasticsearch:
+  index: "spring-boot-%{+yyyy.MM.dd}"
+
+# Setup Kibana
+setup.kibana:
+  host: "${KIBANA_HOST}"
+
+# Processors
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_cloud_metadata: ~
+  - add_docker_metadata: ~
+
+# Logging
+logging.level: info
+logging.to_files: false

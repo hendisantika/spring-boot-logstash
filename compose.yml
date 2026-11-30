@@ -1,0 +1,45 @@
+services:
+  spring-app:
+    build: .
+    container_name: spring-boot-app
+    environment:
+      - APP_NAME=spring-boot-app
+      - ENVIRONMENT=production
+      - SPRING_PROFILES_ACTIVE=prod
+    ports:
+      - "8080:8080"
+    volumes:
+      - app-logs:/var/log/app
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.11.0
+    container_name: filebeat
+    user: root
+    environment:
+      - ELASTIC_CLOUD_ID=${ELASTIC_CLOUD_ID}
+      - ELASTIC_USERNAME=${ELASTIC_USERNAME}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - KIBANA_HOST=${KIBANA_HOST}
+      - APP_NAME=spring-boot-app
+      - ENVIRONMENT=production
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./logs/app.log:/var/log/app:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - app-network
+    depends_on:
+      - spring-app
+    restart: unless-stopped
+    command: filebeat -e -strict.perms=false
+
+volumes:
+  app-logs:
+
+networks:
+  app-network:
+    driver: bridge
