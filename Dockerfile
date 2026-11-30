@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-alpine-3.22
+FROM eclipse-temurin:27-alpine-3.24
 
 # Create log directory
 RUN mkdir -p /var/log/app && chmod 777 /var/log/app
