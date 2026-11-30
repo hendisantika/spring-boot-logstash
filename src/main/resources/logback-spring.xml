@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Spring properties for Elasticsearch configuration -->
+    <springProperty scope="context" name="elasticsearchUrl" source="elasticsearch.url"/>
+    <springProperty scope="context" name="elasticsearchApiKey" source="elasticsearch.api-key"/>
+    <springProperty scope="context" name="elasticsearchIndex" source="elasticsearch.index"/>
+
+    <!-- Console output with JSON format -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <customFields>{"app":"${APP_NAME:-spring-app}","environment":"${ENVIRONMENT:-docker}"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- File output with JSON format -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>logs/application.log</file>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <customFields>{"app":"${APP_NAME:-spring-app}","environment":"${ENVIRONMENT:-docker}"}</customFields>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>logs/application-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>7</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <!-- Elasticsearch HTTP appender for Elastic Cloud with API Key -->
+    <appender name="ELASTICSEARCH" class="com.internetitem.logback.elasticsearch.ElasticsearchAppender">
+        <url>${elasticsearchUrl}/_bulk</url>
+        <index>${elasticsearchIndex}</index>
+        <type>_doc</type>
+        <includeMdc>true</includeMdc>
+
+        <!-- API Key Authentication -->
+        <headers>
+            <header>
+                <name>Authorization</name>
+                <value>ApiKey ${elasticsearchApiKey}</value>
+            </header>
+            <header>
+                <name>Content-Type</name>
+                <value>application/json</value>
+            </header>
+        </headers>
+    </appender>
+
+    <!-- Async wrapper for Elasticsearch to avoid blocking -->
+    <appender name="ASYNC_ELASTICSEARCH" class="ch.qos.logback.classic.AsyncAppender">
+        <appender-ref ref="ELASTICSEARCH"/>
+        <queueSize>512</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <includeCallerData>true</includeCallerData>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE" />
+        <appender-ref ref="FILE" />
+        <appender-ref ref="ASYNC_ELASTICSEARCH" />
+    </root>
+</configuration>
